@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: chronos-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: chronos
+      POSTGRES_USER: chronos
+      POSTGRES_PASSWORD: chronos_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - chronos_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  chronos_postgres_data:
