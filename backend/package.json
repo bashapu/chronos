@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
+    "migrate": "node-pg-migrate up",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "author": "Bharath Ashapu",
@@ -24,6 +25,7 @@
     "@types/node": "^26.6.4",
     "@types/pg": "^8.23.1",
     "eslint": "^9.39.5",
+    "node-pg-migrate": "^9.0.0",
     "tsx": "^4.23.15",
     "typescript": "5.9",
     "typescript-eslint": "^8.71.1"
