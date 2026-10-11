@@ -1,4 +1,4 @@
-export type JobStatus = "pending";
+export type JobStatus = "pending" | "cancelled";
 
 export interface Job {
     id: string;

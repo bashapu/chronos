@@ -1,9 +1,18 @@
 import { Router } from "express";
-import { createJobController, getJobController } from "../controllers/jobs.controller";
+import { 
+    createJobController,
+    getJobController,
+    cancelJobController,
+    listJobsController,
+    rescheduleJobController
+ } from "../controllers/jobs.controller";
 
 const router = Router();
 
 router.post("/jobs", createJobController);
 router.get("/jobs/:id", getJobController);
+router.get("/jobs", listJobsController);
+router.post("/jobs/:id/cancel", cancelJobController);
+router.patch("/jobs/:id/schedule", rescheduleJobController);
 
 export default router;
