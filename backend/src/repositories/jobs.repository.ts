@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { pool } from "../config/database.js";
-import type { Job } from "../types/job.js";
+import type { Job , JobRecurrence } from "../types/job.js";
 
 interface CreateJobInput {
     name: string;
     description?: string;
     priority?: number;
     scheduledAt?: Date;
+    recurrence?: JobRecurrence | null;
 }
 
 function mapRowToJob(row: Record<string, unknown>): Job {
@@ -14,9 +15,10 @@ function mapRowToJob(row: Record<string, unknown>): Job {
         id: row.id as string,
         name: row.name as string,
         description: row.description as string | null,
-        status: row.status as "pending",
+        status: row.status as Job["status"],
         priority: row.priority as number,
         scheduledAt: row.scheduled_at as Date | null,
+        recurrence: row.recurrence as JobRecurrence | null,
         createdAt: row.created_at as Date,
         updatedAt: row.updated_at as Date,
     };
@@ -33,9 +35,10 @@ export async function createJob(input: CreateJobInput): Promise<Job> {
             name,
             description,
             priority,
-            scheduled_at
+            scheduled_at,
+            recurrence,
         )
-        VALUES ($1, $2, $3, $4, $5)
+        VALUES ($1, $2, $3, $4, $5, $6)
         RETURNING
             id,
             name,
@@ -52,6 +55,8 @@ export async function createJob(input: CreateJobInput): Promise<Job> {
             input.description ?? null,
             input.priority ?? 0,
             input.scheduledAt ?? null,
+            input.recurrence ?? null,
+            
         ],
     );
 
@@ -69,6 +74,7 @@ export async function findJobById(id: string): Promise<Job | null> {
             status,
             priority,
             scheduled_at,
+            recurrence,
             created_at,
             updated_at
         FROM jobs
@@ -95,6 +101,7 @@ export async function findJobs(): Promise<Job[]> {
             status,
             priority,
             scheduled_at,
+            recurrence,
             created_at,
             updated_at
         FROM jobs
@@ -154,6 +161,7 @@ export async function rescheduleJob(
             status,
             priority,
             scheduled_at,
+            recurrence,
             created_at,
             updated_at
         `,

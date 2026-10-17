@@ -22,6 +22,26 @@ export async function createJobController(
             return;
         }
 
+        const allowedRecurrences = [
+            "hourly",
+            "daily",
+            "weekly",
+            "monthly",
+        ] as const;
+
+        const recurrence = req.body.recurrence;
+
+        if (
+            recurrence != undefined &&
+            recurrence != null &&
+            !allowedRecurrences.includes(recurrence)
+        ) {
+            res.status(400).json({
+                error: "recurrence must be hourly, daily, weekly, monthly, or null",
+            });
+            return;
+        }
+
         const job = await createJob({
             name,
             description,

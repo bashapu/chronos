@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "migrate": "node-pg-migrate up",
+    "migrate-create": "npx node-pg-migrate create --migration-file-language sql",
     "test": "echo \"Error: no test specified\" && exit 1",
     "worker:dev": "tsx watch src/workers/jobs.worker.ts"
   },
