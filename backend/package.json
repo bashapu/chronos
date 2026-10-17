@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "migrate": "node-pg-migrate up",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "worker:dev": "tsx watch src/workers/jobs.worker.ts"
   },
   "author": "Bharath Ashapu",
   "license": "ISC",
@@ -18,6 +19,7 @@
     "bullmq": "^6.3.13",
     "dotenv": "^18.0.5",
     "express": "^5.2.1",
+    "ioredis": "^6.0.0",
     "pg": "^8.23.1"
   },
   "devDependencies": {
