@@ -36,7 +36,7 @@ export async function createJob(input: CreateJobInput): Promise<Job> {
             description,
             priority,
             scheduled_at,
-            recurrence,
+            recurrence
         )
         VALUES ($1, $2, $3, $4, $5, $6)
         RETURNING
@@ -46,6 +46,7 @@ export async function createJob(input: CreateJobInput): Promise<Job> {
             status,
             priority,
             scheduled_at,
+            recurrence,
             created_at,
             updated_at
         `,
@@ -128,6 +129,8 @@ export async function cancelJob(id: string): Promise<Job | null> {
             description,
             status,
             priority,
+            scheduled_at,
+            recurrence,
             created_at,
             updated_at
         `,

@@ -1,8 +1,11 @@
 import "dotenv/config";
 import { Worker } from "bullmq";
 import { redisConnection } from "../config/redis";
+import { findJobById } from "../repositories/jobs.repository";
 
 interface JobPayLoad {
+    jobId?: string;
+    description?: string | null;
     message?: string;
 }
 
@@ -13,7 +16,24 @@ const worker = new Worker<JobPayLoad>(
         console.log("Job name:", job.name);
         console.log("Job data:", job.data);
 
-        //Temp handler for verifying the queue/worker connection.
+        // Check the parent database job before processing its occurrence.
+        if (job.data.jobId) {
+            const parentJob = await findJobById(job.data.jobId);
+
+            if (!parentJob || parentJob.status !== "pending") {
+                console.log(
+                    `Skipping job ${job.id}: parent job is missing or not pending.`,
+                );
+
+                return {
+                    success: true,
+                    skipped: true,
+                    reason: "Parent job is missing or cancelled",
+                };
+            }
+        }
+
+        // Temporary handler until actual job execution is implemented.
         console.log("Job processed successfully.");
 
         return {
@@ -53,4 +73,4 @@ process.on("SIGTERM", () => {
     void shutdown();
 });
 
-console.log("ChronOs worker started");
+console.log("ChronOS worker started");

@@ -6,6 +6,9 @@ import {
     cancelJob,
     rescheduleJob
  } from "../repositories/jobs.repository";
+import { scheduleRecurringJob } from "../services/recurring-jobs.service";
+import type { JobRecurrence } from "../types/job";
+import { jobsQueue } from "../queues/job.queue";
 
 export async function createJobController(
     req: Request,
@@ -29,18 +32,25 @@ export async function createJobController(
             "monthly",
         ] as const;
 
-        const recurrence = req.body.recurrence;
+        const recurrence: unknown = req.body.recurrence;
 
         if (
-            recurrence != undefined &&
-            recurrence != null &&
-            !allowedRecurrences.includes(recurrence)
+            recurrence !== undefined &&
+            recurrence !== null &&
+            (
+                typeof recurrence !== "string" ||
+                !allowedRecurrences.includes(
+                    recurrence as (typeof allowedRecurrences)[number],
+                )
+            )
         ) {
             res.status(400).json({
                 error: "recurrence must be hourly, daily, weekly, monthly, or null",
             });
             return;
         }
+
+        const validRecurrence = recurrence as JobRecurrence | null | undefined;
 
         const job = await createJob({
             name,
@@ -49,7 +59,12 @@ export async function createJobController(
             scheduledAt: scheduledAt
                 ? new Date(scheduledAt)
                 : undefined,
+            recurrence: validRecurrence
         });
+
+        if (job.recurrence) {
+            await scheduleRecurringJob(job);
+        }
 
         res.status(201).json(job);
     }
@@ -140,6 +155,9 @@ export async function cancelJobController(
 
             return;
         }
+
+        //Remove the recurring schedule from BullMQ.
+        await jobsQueue.removeJobScheduler(`chronos-job-${job.id}`);
 
         res.status(200).json(job);
     }
