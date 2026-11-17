@@ -9,6 +9,7 @@ import {
 import { scheduleRecurringJob } from "../services/recurring-jobs.service";
 import type { JobRecurrence } from "../types/job";
 import { jobsQueue } from "../queues/job.queue";
+import { findExecutionLogsByJobId } from "../repositories/execution-logs.repository.js";
 
 export async function createJobController(
     req: Request,
@@ -222,6 +223,41 @@ export async function rescheduleJobController(
 
         res.status(500).json({
             error: "Failed to reschedule job",
+        });
+    }
+}
+
+export async function getJobExecutionsController(
+    req: Request,
+    res: Response,
+) {
+    try {
+        const { id } = req.params;
+
+        if (typeof id !== "string") {
+            res.status(400).json({
+                error: "Invalid job ID",
+            });
+            return;
+        }
+
+        const job = await findJobById(id);
+
+        if (!job) {
+            res.status(404).json({
+                error: "Job not found",
+            });
+            return;
+        }
+
+        const executions = await findExecutionLogsByJobId(id);
+
+        res.status(200).json(executions);
+    } catch (error) {
+        console.error("Failed to retrieve job executions:", error);
+
+        res.status(500).json({
+            error: "Failed to retrieve job executions",
         });
     }
 }
