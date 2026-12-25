@@ -70,3 +70,20 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  docker:
+    name: Docker Image Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build backend image
+        run: docker build -t chronos-backend:ci ./backend
+
+      - name: Build frontend image
+        run: docker build -t chronos-frontend:ci ./frontend
