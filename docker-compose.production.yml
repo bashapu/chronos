@@ -1,0 +1,57 @@
+services:
+  migrate:
+    image: ${CHRONOS_BACKEND_IMAGE:?Set CHRONOS_BACKEND_IMAGE}
+    command: ["npm", "run", "migrate"]
+    restart: "no"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+
+  backend:
+    image: ${CHRONOS_BACKEND_IMAGE:?Set CHRONOS_BACKEND_IMAGE}
+    command: ["npm", "start"]
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      REDIS_URL: ${REDIS_URL:?Set REDIS_URL}
+      FRONTEND_URL: ${FRONTEND_URL:-}
+    expose:
+      - "3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    image: ${CHRONOS_BACKEND_IMAGE:?Set CHRONOS_BACKEND_IMAGE}
+    command: ["node", "dist/workers/jobs.worker.js"]
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      REDIS_URL: ${REDIS_URL:?Set REDIS_URL}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    image: ${CHRONOS_FRONTEND_IMAGE:?Set CHRONOS_FRONTEND_IMAGE}
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy

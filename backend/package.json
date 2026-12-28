@@ -11,7 +11,9 @@
     "type-check": "tsc --noEmit",
     "migrate": "node-pg-migrate up",
     "migrate-create": "npx node-pg-migrate create --migration-file-language sql",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node tests/run-tests.mjs",
+    "test:infra:up": "docker compose -p chronos-test -f ../docker-compose.test.yml up -d test-postgres test-redis",
+    "test:infra:stop": "docker compose -p chronos-test -f ../docker-compose.test.yml stop test-postgres test-redis",
     "worker:dev": "tsx watch src/workers/jobs.worker.ts"
   },
   "author": "Bharath Ashapu",
@@ -22,16 +24,19 @@
     "dotenv": "^18.0.5",
     "express": "^5.2.1",
     "ioredis": "^6.0.0",
-    "pg": "^8.23.1"
+    "node-pg-migrate": "^9.0.1",
+    "pg": "^8.23.1",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
+    "@apidevtools/swagger-parser": "^13.1.1",
     "@eslint/js": "^9.39.5",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.4",
     "@types/pg": "^8.23.1",
+    "@types/swagger-ui-express": "^4.1.8",
     "eslint": "^9.39.5",
-    "node-pg-migrate": "^9.0.0",
     "tsx": "^4.23.15",
     "typescript": "5.9",
     "typescript-eslint": "^8.71.1"
