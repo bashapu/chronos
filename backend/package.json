@@ -1,0 +1,39 @@
+{
+  "name": "chronos-backend",
+  "version": "1.0.0",
+  "description": "ChronOS distributed job scheduling system backend",
+  "main": "dist/app.js",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "lint": "eslint .",
+    "type-check": "tsc --noEmit",
+    "migrate": "node-pg-migrate up",
+    "migrate-create": "npx node-pg-migrate create --migration-file-language sql",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "worker:dev": "tsx watch src/workers/jobs.worker.ts"
+  },
+  "author": "Bharath Ashapu",
+  "license": "ISC",
+  "dependencies": {
+    "bullmq": "^6.3.13",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.5",
+    "express": "^5.2.1",
+    "ioredis": "^6.0.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.4",
+    "@types/pg": "^8.23.1",
+    "eslint": "^9.39.5",
+    "node-pg-migrate": "^9.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "5.9",
+    "typescript-eslint": "^8.71.1"
+  }
+}
