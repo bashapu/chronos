@@ -46,3 +46,44 @@ export async function fetchJobExecutions(
   return data as Execution[];
 }
 
+
+export interface CreateJobInput {
+  name: string;
+  description?: string;
+  priority?: number;
+  scheduledAt?: string;
+  recurrence?: "hourly" | "daily" | "weekly" | "monthly" | null;
+}
+
+export async function createJob(input: CreateJobInput): Promise<Job> {
+  const response = await fetch(`${API_BASE_URL}/jobs`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    let message = `Failed to create job: HTTP ${response.status}`;
+
+    try {
+      const data: unknown = await response.json();
+
+      if (
+        typeof data === "object" &&
+        data !== null &&
+        "error" in data &&
+        typeof data.error === "string"
+      ) {
+        message = data.error;
+      }
+    } catch {
+      // Keep the HTTP error message if the response isn't JSON.
+    }
+
+    throw new Error(message);
+  }
+
+  return (await response.json()) as Job;
+}

@@ -1,7 +1,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import "./App.css";
-import { fetchJobExecutions, fetchJobs } from "./api/jobs";
+import {
+  createJob,
+  fetchJobExecutions,
+  fetchJobs,
+} from "./api/jobs";
 import type { Execution } from "./types/execution";
 import type { Job } from "./types/job";
 
@@ -17,6 +21,14 @@ function App() {
   const [executions, setExecutions] = useState<Execution[]>([]);
   const [executionsLoading, setExecutionsLoading] = useState(false);
   const [executionsError, setExecutionsError] = useState<string | null>(null);
+  const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [newJobName, setNewJobName] = useState("");
+  const [newJobDescription, setNewJobDescription] = useState("");
+  const [newJobPriority, setNewJobPriority] = useState("0");
+  const [newJobScheduledAt, setNewJobScheduledAt] = useState("");
+  const [newJobRecurrence, setNewJobRecurrence] = useState("");
 
 
   const loadJobs = useCallback(async () => {
@@ -34,6 +46,58 @@ function App() {
       setLoading(false);
     }
   }, []);
+
+  const handleCreateJob = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+
+    const name = newJobName.trim();
+
+    if (!name) {
+      setCreateError("Job name is required.");
+      return;
+    }
+
+    const priority = Number(newJobPriority);
+
+    if (!Number.isInteger(priority)) {
+      setCreateError("Priority must be a whole number.");
+      return;
+    }
+
+    setIsCreating(true);
+    setCreateError(null);
+
+    try {
+      await createJob({
+        name,
+        description: newJobDescription.trim() || undefined,
+        priority,
+        scheduledAt: newJobScheduledAt
+          ? new Date(newJobScheduledAt).toISOString()
+          : undefined,
+        recurrence: newJobRecurrence
+          ? newJobRecurrence as "hourly" | "daily" | "weekly" | "monthly"
+          : null,
+      });
+
+      setNewJobName("");
+      setNewJobDescription("");
+      setNewJobPriority("0");
+      setNewJobScheduledAt("");
+      setNewJobRecurrence("");
+      setIsCreateFormOpen(false);
+
+      await loadJobs();
+    } catch (err) {
+      setCreateError(
+        err instanceof Error ? err.message : "Failed to create job.",
+      );
+    } finally {
+      setIsCreating(false);
+    }
+  };
 
   useEffect(() => {
     let ignore = false;
@@ -176,12 +240,119 @@ function App() {
           </div>
           <button
             className="primary-button"
-            disabled
-            title="Coming in a later step"
+            onClick={() => {
+              setCreateError(null);
+              setIsCreateFormOpen(true);
+            }}
           >
             + Create Job
           </button>
         </section>
+
+        {isCreateFormOpen && (
+          <section className="jobs-panel create-job-panel">
+            <div className="panel-heading">
+              <div>
+                <h3>Create Job</h3>
+                <p>Configure a new scheduled background task.</p>
+              </div>
+              <button
+                type="button"
+                className="filter-button"
+                disabled={isCreating}
+                onClick={() => {
+                  setIsCreateFormOpen(false);
+                  setCreateError(null);
+                }}
+              >
+                Close
+              </button>
+            </div>
+
+            <form className="create-job-form" onSubmit={handleCreateJob}>
+              <label>
+                Job name *
+                <input
+                  required
+                  maxLength={200}
+                  value={newJobName}
+                  onChange={(event) => setNewJobName(event.target.value)}
+                  placeholder="e.g. Generate daily report"
+                />
+              </label>
+
+              <label>
+                Description
+                <textarea
+                  value={newJobDescription}
+                  onChange={(event) => setNewJobDescription(event.target.value)}
+                  placeholder="What should this job do?"
+                  rows={3}
+                />
+              </label>
+
+              <label>
+                Priority
+                <input
+                  type="number"
+                  step={1}
+                  value={newJobPriority}
+                  onChange={(event) => setNewJobPriority(event.target.value)}
+                />
+              </label>
+
+              <label>
+                Scheduled time (optional)
+                <input
+                  type="datetime-local"
+                  value={newJobScheduledAt}
+                  onChange={(event) => setNewJobScheduledAt(event.target.value)}
+                />
+              </label>
+
+              <label>
+                Recurrence
+                <select
+                  value={newJobRecurrence}
+                  onChange={(event) => setNewJobRecurrence(event.target.value)}
+                >
+                  <option value="">No recurrence</option>
+                  <option value="hourly">Hourly</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                </select>
+              </label>
+
+              {createError && (
+                <p className="create-job-error" role="alert">
+                  {createError}
+                </p>
+              )}
+
+              <div className="create-job-actions">
+                <button
+                  type="button"
+                  className="filter-button"
+                  disabled={isCreating}
+                  onClick={() => {
+                    setIsCreateFormOpen(false);
+                    setCreateError(null);
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={isCreating}
+                >
+                  {isCreating ? "Creating..." : "Create Job"}
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
 
         <section className="summary-grid" aria-label="Job statistics">
           {summaryCards.map((card) => (

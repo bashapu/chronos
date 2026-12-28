@@ -540,3 +540,167 @@ td {
 #executions .filter-button {
   white-space: nowrap;
 }
+
+
+/* Create Job form */
+.create-job-panel {
+  margin-top: 24px;
+  overflow: hidden;
+  border: 1px solid var(--border-color, #273449);
+  border-radius: 16px;
+  background: var(--card-background, #111827);
+}
+
+.create-job-panel .panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 28px;
+  border-bottom: 1px solid var(--border-color, #273449);
+}
+
+.create-job-panel .panel-heading h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.create-job-panel .panel-heading p {
+  margin: 7px 0 0;
+  color: var(--text-secondary, #94a3b8);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.create-job-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 24px;
+  padding: 28px;
+}
+
+.create-job-form > label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  color: var(--text-primary, #e2e8f0);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.create-job-form > label:nth-child(2) {
+  grid-column: 1 / -1;
+}
+
+.create-job-form input,
+.create-job-form textarea,
+.create-job-form select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, #334155);
+  border-radius: 9px;
+  background: var(--input-background, #0b1220);
+  color: var(--text-primary, #f1f5f9);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.create-job-form input,
+.create-job-form select {
+  min-height: 44px;
+}
+
+.create-job-form textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.create-job-form input::placeholder,
+.create-job-form textarea::placeholder {
+  color: var(--text-muted, #64748b);
+}
+
+.create-job-form input:focus,
+.create-job-form textarea:focus,
+.create-job-form select:focus {
+  border-color: var(--accent-color, #6366f1);
+  box-shadow: 0 0 0 3px rgb(99 102 241 / 16%);
+}
+
+.create-job-form input:disabled,
+.create-job-form textarea:disabled,
+.create-job-form select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.create-job-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid rgb(248 113 113 / 30%);
+  border-radius: 9px;
+  background: rgb(248 113 113 / 8%);
+  color: #fca5a5;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.create-job-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border-color, #273449);
+}
+
+.create-job-actions button {
+  min-height: 42px;
+  padding: 10px 18px;
+}
+
+.create-job-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.create-job-panel button {
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.create-job-panel button:not(:disabled):hover {
+  opacity: 0.9;
+}
+
+@media (max-width: 640px) {
+  .create-job-panel .panel-heading {
+    padding: 20px;
+  }
+
+  .create-job-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 20px;
+  }
+
+  .create-job-form > label:nth-child(2),
+  .create-job-error,
+  .create-job-actions {
+    grid-column: 1;
+  }
+
+  .create-job-actions {
+    flex-wrap: wrap;
+    padding-top: 18px;
+  }
+}
