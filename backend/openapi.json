@@ -1,0 +1,312 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ChronOS API",
+    "version": "1.0.0",
+    "description": "REST API for creating, scheduling, monitoring, and managing ChronOS jobs. No authentication is currently implemented."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Current ChronOS API host"
+    }
+  ],
+  "tags": [
+    { "name": "Health" },
+    { "name": "Jobs" }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Check API and database health",
+        "responses": {
+          "200": {
+            "description": "API is available and PostgreSQL is connected.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Health" }
+              }
+            }
+          },
+          "503": {
+            "description": "PostgreSQL is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs": {
+      "get": {
+        "tags": ["Jobs"],
+        "summary": "List jobs",
+        "description": "Returns all jobs ordered by creation time, newest first. Search and status filtering are currently performed by the frontend.",
+        "responses": {
+          "200": {
+            "description": "Jobs returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Job" }
+                }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "post": {
+        "tags": ["Jobs"],
+        "summary": "Create a one-time or recurring job",
+        "description": "If recurrence is omitted or null, ChronOS schedules one execution. Recurring jobs use UTC schedules: hourly at minute zero, daily at midnight, weekly on Sunday at midnight, and monthly on the first at midnight.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateJobRequest" },
+              "examples": {
+                "oneTime": {
+                  "summary": "One-time job",
+                  "value": { "name": "Generate report", "scheduledAt": "2027-01-01T09:00:00Z" }
+                },
+                "recurring": {
+                  "summary": "Daily recurring job",
+                  "value": { "name": "Daily report", "recurrence": "daily" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Job created and scheduled.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Job" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/jobs/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/JobId" }],
+      "get": {
+        "tags": ["Jobs"],
+        "summary": "Retrieve a job",
+        "responses": {
+          "200": {
+            "description": "Job returned.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Job" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/jobs/{id}/executions": {
+      "parameters": [{ "$ref": "#/components/parameters/JobId" }],
+      "get": {
+        "tags": ["Jobs"],
+        "summary": "List execution attempts for a job",
+        "responses": {
+          "200": {
+            "description": "Execution attempts ordered newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Execution" }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/jobs/{id}/cancel": {
+      "parameters": [{ "$ref": "#/components/parameters/JobId" }],
+      "post": {
+        "tags": ["Jobs"],
+        "summary": "Cancel a pending job",
+        "description": "Only pending jobs can be cancelled. Delayed one-time jobs are removed from BullMQ; recurring schedulers are removed.",
+        "responses": {
+          "200": {
+            "description": "Job cancelled.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Job" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/jobs/{id}/schedule": {
+      "parameters": [{ "$ref": "#/components/parameters/JobId" }],
+      "patch": {
+        "tags": ["Jobs"],
+        "summary": "Reschedule a pending one-time job",
+        "description": "Updates the PostgreSQL schedule and the corresponding delayed BullMQ job. Recurring jobs cannot be rescheduled through this endpoint.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RescheduleJobRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Job rescheduled.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Job" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "JobId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Job UUID.",
+        "schema": { "type": "string", "format": "uuid" }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Request validation failed.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Job does not exist or cannot be changed in its current status.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "The request could not be completed.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "JobStatus": {
+        "type": "string",
+        "enum": ["pending", "running", "completed", "failed", "cancelled"]
+      },
+      "Recurrence": {
+        "type": "string",
+        "enum": ["hourly", "daily", "weekly", "monthly"]
+      },
+      "Job": {
+        "type": "object",
+        "required": ["id", "name", "status", "priority", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "description": { "type": ["string", "null"] },
+          "status": { "$ref": "#/components/schemas/JobStatus" },
+          "priority": { "type": "integer", "description": "Stored job priority. Queue ordering by priority is not currently configured." },
+          "scheduledAt": { "type": ["string", "null"], "format": "date-time" },
+          "recurrence": { "oneOf": [{ "$ref": "#/components/schemas/Recurrence" }, { "type": "null" }] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CreateJobRequest": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "priority": { "type": "integer", "default": 0 },
+          "scheduledAt": { "type": "string", "format": "date-time" },
+          "recurrence": { "oneOf": [{ "$ref": "#/components/schemas/Recurrence" }, { "type": "null" }] }
+        }
+      },
+      "RescheduleJobRequest": {
+        "type": "object",
+        "required": ["scheduledAt"],
+        "properties": {
+          "scheduledAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Execution": {
+        "type": "object",
+        "required": ["id", "jobId", "attemptNumber", "status", "startedAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "jobId": { "type": "string", "format": "uuid" },
+          "attemptNumber": { "type": "integer", "minimum": 1 },
+          "status": { "type": "string", "enum": ["running", "completed", "failed"] },
+          "startedAt": { "type": "string", "format": "date-time" },
+          "finishedAt": { "type": ["string", "null"], "format": "date-time" },
+          "durationMs": { "type": ["integer", "null"], "minimum": 0 },
+          "errorMessage": { "type": ["string", "null"] }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": ["status", "service", "database"],
+        "properties": {
+          "status": { "const": "ok" },
+          "service": { "const": "chronos-api" },
+          "database": { "const": "connected" }
+        }
+      },
+      "HealthError": {
+        "type": "object",
+        "required": ["status", "service", "database"],
+        "properties": {
+          "status": { "const": "error" },
+          "service": { "const": "chronos-api" },
+          "database": { "const": "disconnected" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string" }
+        }
+      }
+    }
+  }
+}
