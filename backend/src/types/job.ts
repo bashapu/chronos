@@ -1,4 +1,9 @@
-export type JobStatus = "pending" | "cancelled";
+export type JobStatus =
+    | "pending"
+    | "running"
+    | "completed"
+    | "failed"
+    | "cancelled";
 
 export type JobRecurrence = "hourly" | "daily" | "weekly" | "monthly";
 
