@@ -6,10 +6,21 @@ import {
     cancelJob,
     rescheduleJob
  } from "../repositories/jobs.repository";
-import { scheduleRecurringJob } from "../services/recurring-jobs.service";
+import {
+    cancelOneTimeJob,
+    rescheduleOneTimeJob,
+    scheduleOneTimeJob,
+    scheduleRecurringJob,
+} from "../services/recurring-jobs.service";
 import type { JobRecurrence } from "../types/job";
 import { jobsQueue } from "../queues/job.queue";
 import { findExecutionLogsByJobId } from "../repositories/execution-logs.repository.js";
+
+const jobIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isValidJobId(id: unknown): id is string {
+    return typeof id === "string" && jobIdPattern.test(id);
+}
 
 export async function createJobController(
     req: Request,
@@ -66,6 +77,9 @@ export async function createJobController(
         if (job.recurrence) {
             await scheduleRecurringJob(job);
         }
+        else {
+            await scheduleOneTimeJob(job);
+        }
 
         res.status(201).json(job);
     }
@@ -85,7 +99,7 @@ export async function getJobController(
     try {
         const { id } = req.params;
 
-        if (typeof id !== "string") {
+        if (!isValidJobId(id)) {
             res.status(400).json({
                 error: "Invalid job ID",
             });
@@ -139,7 +153,7 @@ export async function cancelJobController(
     try {
         const { id } = req.params;
 
-        if (typeof id !== "string") {
+        if (!isValidJobId(id)) {
             res.status(400).json({
                 error: "Invalid Job ID",
             });
@@ -159,6 +173,9 @@ export async function cancelJobController(
 
         //Remove the recurring schedule from BullMQ.
         await jobsQueue.removeJobScheduler(`chronos-job-${job.id}`);
+        if (!job.recurrence) {
+            await cancelOneTimeJob(job.id);
+        }
 
         res.status(200).json(job);
     }
@@ -179,7 +196,7 @@ export async function rescheduleJobController(
         const { id } = req.params;
         const { scheduledAt } = req.body;
 
-        if (typeof id !== "string") {
+        if (!isValidJobId(id)) {
             res.status(400).json({
                 error: "Invalid job ID",
             });
@@ -216,6 +233,8 @@ export async function rescheduleJobController(
             return;
         }
 
+        await rescheduleOneTimeJob(job);
+
         res.status(200).json(job);
     }
     catch (error) {
@@ -234,7 +253,7 @@ export async function getJobExecutionsController(
     try {
         const { id } = req.params;
 
-        if (typeof id !== "string") {
+        if (!isValidJobId(id)) {
             res.status(400).json({
                 error: "Invalid job ID",
             });

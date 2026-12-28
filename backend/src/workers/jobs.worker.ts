@@ -1,7 +1,11 @@
 import "dotenv/config";
 import { Worker } from "bullmq";
 import { redisConnection } from "../config/redis";
-import { findJobById } from "../repositories/jobs.repository";
+import {
+    findJobById,
+    claimJobForExecution,
+    updateJobStatus
+ } from "../repositories/jobs.repository";
 import {
     createExecutionLog,
     completeExecutionLog,
@@ -51,30 +55,33 @@ const worker = new Worker<JobPayLoad>(
             };
         }
 
-        const executionLogId = await createExecutionLog({
-            jobId: parentJob.id,
-            attemptNumber: job.attemptsMade + 1,
-        });
-
         const startedAt = Date.now();
+        let executionLogId: string | null = null;
 
         try {
-            // Do not execute a cancelled parent job.
-            if (parentJob.status !== "pending") {
+            const wasClaimed = await claimJobForExecution(
+                parentJob.id,
+                job.attemptsMade > 0,
+            );
+
+            if (!wasClaimed) {
                 console.log(
-                    `Skipping job ${job.id}: parent job is not pending.`,
+                    `Skipping job ${job.id}: parent job is not eligible for execution.`,
                 );
-
-                await completeExecutionLog(
-                    executionLogId,
-                    Date.now() - startedAt,
-                );
-
                 return {
                     success: true,
                     skipped: true,
-                    reason: "Parent job is not pending",
+                    reason: "Parent job is not eligible for execution",
                 };
+            }
+
+            executionLogId = await createExecutionLog({
+                jobId: parentJob.id,
+                attemptNumber: job.attemptsMade + 1,
+            });
+
+            if (job.data.message === "TEST_EXECUTION_FAILURE") {
+                throw new Error("Intentional failure for retry testing");
             }
 
             // Temporary handler until actual job execution is implemented.
@@ -83,6 +90,11 @@ const worker = new Worker<JobPayLoad>(
             await completeExecutionLog(
                 executionLogId,
                 Date.now() - startedAt,
+            );
+
+            await updateJobStatus(
+                parentJob.id,
+                parentJob.recurrence ? "pending" : "completed",
             );
 
             return {
@@ -95,16 +107,28 @@ const worker = new Worker<JobPayLoad>(
                     ? error.message
                     : String(error);
 
-            try {
-                await failExecutionLog(
-                    executionLogId,
-                    Date.now() - startedAt,
-                    errorMessage,
-                );
-            } catch (loggingError) {
-                console.error(
-                    "Failed to update execution log:",
-                    loggingError,
+            if (executionLogId) {
+                try {
+                    await failExecutionLog(
+                        executionLogId,
+                        Date.now() - startedAt,
+                        errorMessage,
+                    );
+                } catch (loggingError) {
+                    console.error(
+                        "Failed to update execution log:",
+                        loggingError,
+                    );
+                }
+            }
+
+            const maxAttempts = job.opts.attempts ?? 1;
+            const isFinalAttempt = job.attemptsMade + 1 >= maxAttempts;
+
+            if (isFinalAttempt) {
+                await updateJobStatus(
+                    parentJob.id,
+                    parentJob.recurrence ? "pending" : "failed",
                 );
             }
 

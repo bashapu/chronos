@@ -157,6 +157,7 @@ export async function rescheduleJob(
             updated_at = NOW()
         WHERE id = $2
             AND status = 'pending'
+            AND recurrence IS NULL
         RETURNING
             id,
             name,
@@ -176,4 +177,59 @@ export async function rescheduleJob(
     }
 
     return mapRowToJob(result.rows[0]);
+}
+
+export async function updateJobStatus(
+    id: string,
+    status: Job["status"],
+): Promise<Job | null> {
+    const result = await pool.query(
+        `
+        UPDATE jobs
+        SET
+            status = $1,
+            updated_at = NOW()
+        WHERE id = $2
+        RETURNING
+            id,
+            name,
+            description,
+            status,
+            priority,
+            scheduled_at,
+            recurrence,
+            created_at,
+            updated_at
+        `,
+        [status, id],
+    );
+
+    if (result.rows.length === 0) {
+        return null;
+    }
+
+    return mapRowToJob(result.rows[0]);
+}
+
+export async function claimJobForExecution(
+    id: string,
+    isRetry: boolean,
+): Promise<boolean> {
+    const result = await pool.query(
+        `
+        UPDATE jobs
+        SET
+            status = 'running',
+            updated_at = NOW()
+        WHERE id = $1
+            AND (
+                status = 'pending'
+                OR ($2::boolean AND status = 'running')
+            )
+        RETURNING id
+        `,
+        [id, isRetry],
+    );
+
+    return result.rows.length > 0;
 }
